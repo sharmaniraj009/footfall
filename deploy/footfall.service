@@ -1,0 +1,21 @@
+[Unit]
+Description=Footfall
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+DynamicUser=yes
+EnvironmentFile=/etc/footfall/footfall.env
+Environment=FOOTFALL_CONFIG=/etc/footfall/footfall.json
+ExecStart=/opt/footfall/footfall
+Restart=on-failure
+RestartSec=2
+
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

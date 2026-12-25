@@ -1,0 +1,15 @@
+{
+  "name": "footfall-client",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Browser client for a self-hosted Footfall server",
+  "type": "module",
+  "main": "dist/footfall.js",
+  "types": "dist/footfall.d.ts",
+  "exports": { ".": { "types": "./dist/footfall.d.ts", "default": "./dist/footfall.js" } },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc && esbuild src/footfall.ts --bundle --minify --format=esm --target=es2020 --outfile=dist/footfall.js && esbuild src/script.ts --bundle --minify --format=iife --target=es2020 --outfile=dist/t.js"
+  },
+  "devDependencies": { "esbuild": "^0.25.0", "typescript": "~5.6.3" }
+}

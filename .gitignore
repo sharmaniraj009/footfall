@@ -1,0 +1,8 @@
+bin/
+node_modules/
+client/dist/
+web/dist/*
+!web/dist/.gitkeep
+web/test-results/
+.env
+footfall.json

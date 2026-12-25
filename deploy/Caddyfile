@@ -1,0 +1,6 @@
+# Automatic HTTPS. Run Footfall with FOOTFALL_TRUST_PROXY=1 so rate limits see
+# the real addresses.
+stats.example.com {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8090
+}

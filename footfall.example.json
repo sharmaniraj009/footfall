@@ -1,0 +1,23 @@
+{
+  "sites": {
+    "my-shop": {
+      "name": "My shop",
+      "origins": ["https://shop.example.com", "http://localhost:3000"],
+      "paths": ["/", "/pricing", "/login", "/products", "/products/:slug", "/checkout", "/docs/*"],
+      "events": {
+        "signup_done": { "newsletter": "bool" },
+        "plan_pick": { "plan": ["free", "pro"], "seats": "number" },
+        "cart_add": {},
+        "order_done": {}
+      },
+      "funnels": [
+        { "name": "Sign up", "steps": ["pageview@/", "pageview@/login", "signup_done"] },
+        { "name": "Buy", "steps": ["cart_add", "pageview@/checkout", "order_done"] }
+      ]
+    },
+    "my-blog": {
+      "name": "My blog",
+      "origins": ["https://blog.example.com"]
+    }
+  }
+}
