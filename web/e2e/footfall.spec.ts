@@ -16,9 +16,14 @@ const page = `<!doctype html><title>Shop</title>
 <button onclick="footfall.identify('42', '${hmac(siteSecret, "42")}')">Sign in</button>
 <button onclick="footfall.optOut()">Opt out</button>`;
 
+// A long landing page, with the lite version.
+const landing = `<!doctype html><title>Landing</title>
+<script defer src="http://localhost:8091/t.js" data-site="${site}-lite" data-lite></script>
+<button>See   pricing</button><div style="height:4000px"></div><button data-track="signup">Get started</button>`;
+
 let shop: Server;
 test.beforeAll(async () => {
-  shop = createServer((_, res) => res.setHeader("Content-Type", "text/html").end(page));
+  shop = createServer((req, res) => res.setHeader("Content-Type", "text/html").end(req.url!.startsWith("/landing") ? landing : page));
   await new Promise<void>((done) => shop.listen(4101, "localhost", done));
 });
 test.afterAll(() => void shop.close());
@@ -44,7 +49,7 @@ test("a visit to a site shows up on the dashboard, in order", async ({ page, con
   await expect(admin.getByRole("alert")).toContainText("isn't the password");
   await admin.getByLabel("Password").fill("e2e-password");
   await admin.getByRole("button", { name: "Sign in" }).click();
-  await expect(admin.getByText("Test shop")).toBeVisible();
+  await admin.getByLabel("Site", { exact: true }).selectOption(site);
   await expect(admin.locator(".bars-label", { hasText: "plan pick" })).toBeVisible();
   await expect(admin.locator(".bars-label", { hasText: "direct" })).toBeVisible();
   await admin.screenshot({ path: "test-results/overview.png", fullPage: true });
@@ -70,4 +75,22 @@ test("a visit to a site shows up on the dashboard, in order", async ({ page, con
   await admin.getByRole("button", { name: "Sign out" }).click();
   await expect(admin.getByLabel("Password")).toBeVisible();
   expect(problems).toEqual([]);
+});
+
+test("a landing page gets one screen: goal, clicks and scrolling", async ({ page, context }) => {
+  await page.goto("http://localhost:4101/landing?utm_source=ig&utm_campaign=launch-reel");
+  await page.getByRole("button", { name: "See pricing" }).click();
+  await page.getByRole("button", { name: "Get started" }).click(); // scrolls to the end
+  await page.waitForTimeout(300);
+  await page.close();
+
+  const admin = await context.newPage();
+  await admin.goto(`/?site=${site}-lite`);
+  await admin.getByLabel("Password").fill("e2e-password");
+  await admin.getByRole("button", { name: "Sign in" }).click();
+  await expect(admin.locator(".stat", { hasText: "Reached the goal" })).toContainText("100%");
+  await expect(admin.locator(".bars li", { hasText: "See pricing" })).toBeVisible();
+  await expect(admin.locator(".bars li", { hasText: "Whole page" })).toContainText("1");
+  await expect(admin.getByRole("cell", { name: "launch-reel" })).toBeVisible();
+  await expect(admin.getByRole("button", { name: "Drop-off" })).toHaveCount(0);
 });

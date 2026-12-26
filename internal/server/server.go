@@ -63,7 +63,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/logout", s.logout)
 	for path, q := range map[string]query{
 		"sites": s.qSites, "summary": s.qSummary, "funnel": s.qFunnel, "paths": s.qPaths,
-		"retention": s.qRetention, "people": s.qPeople, "timeline": s.qTimeline,
+		"retention": s.qRetention, "people": s.qPeople, "timeline": s.qTimeline, "landing": s.qLanding,
 	} {
 		mux.HandleFunc("GET /api/"+path, s.reader(s.serveQuery(q)))
 	}

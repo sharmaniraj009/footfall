@@ -37,6 +37,9 @@ type Site struct {
 	// Events lists what may be stored. Absent: any well-formed event is accepted.
 	Events  map[string]map[string]Prop `json:"events"`
 	Funnels []Funnel                   `json:"funnels"` // ready-made funnels on the dashboard
+	// Lite is for a landing page: one screen instead of the whole dashboard.
+	Lite bool   `json:"lite"`
+	Goal string `json:"goal"` // lite: the event that counts as success
 }
 
 type Funnel struct {
@@ -146,6 +149,12 @@ func (s *Site) check() error {
 				return fmt.Errorf("event %q, prop %q: use lowercase letters, digits and _, up to 40", name, p)
 			}
 		}
+	}
+	if s.Lite && (s.Events != nil || s.Funnels != nil) {
+		return fmt.Errorf("a lite site has a goal instead of events and funnels")
+	}
+	if s.Goal != "" && (!s.Lite || !NameRE.MatchString(s.Goal)) {
+		return fmt.Errorf("goal %q: a lite site's goal is an event name in lowercase letters, digits and _", s.Goal)
 	}
 	if s.Events != nil && s.Events["pageview"] == nil {
 		s.Events["pageview"] = map[string]Prop{}

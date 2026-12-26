@@ -18,6 +18,12 @@
     "my-blog": {
       "name": "My blog",
       "origins": ["https://blog.example.com"]
+    },
+    "my-landing": {
+      "name": "Landing page",
+      "origins": ["https://example.com"],
+      "lite": true,
+      "goal": "signup"
     }
   }
 }

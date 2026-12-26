@@ -6,9 +6,10 @@ it yourself. One Go binary and a Postgres database serve any number of sites.
 
 It began as the usage events inside Owned, made independent of that app.
 
-**What is stored:** the event's name, its values, the page's path (never the
+**What is stored:** the event's name, its values, the page's path (not the
 query string), a random code per browser tab, phone or desktop, and a category
-for where the visit came from (search, instagram, direct…). No cookies on your
+for where the visit came from (search, instagram, direct…), with the campaign name
+if the link had one. No cookies on your
 site, IP addresses, user agents or full referrers. Bots are ignored.
 
 ## Run it
@@ -70,6 +71,38 @@ footfall.capture("plan_pick", { plan: "pro" });
 The browser console then says what the server kept, and why it dropped the rest.
 The usual cause is an address missing from the site's `origins`.
 
+## Landing pages: the lite version
+
+For a single page you don't need the whole dashboard. Mark the site as lite and
+say what counts as success:
+
+```json
+"my-landing": { "origins": ["https://example.com"], "lite": true, "goal": "signup" }
+```
+
+```html
+<script defer src="https://stats.example.com/t.js" data-site="my-landing" data-lite></script>
+<a href="/signup" data-track="signup">Get started</a>
+```
+
+You get one screen: visits, how many reached the goal, which sources bring people
+who do, what they clicked, and how far they scrolled. Clicks on links and buttons
+are recorded by themselves, under the text on them (up to 60 characters), so use
+`data-lite` only where that text is the same for everyone, not in an app that
+shows people's names on buttons.
+
+To see **which post or ad** brought people, tag the links you share:
+
+```
+https://example.com/?utm_source=instagram&utm_campaign=diwali-reel
+```
+
+Tag links in apps such as WhatsApp too: they often don't say where a visit came
+from, and without a tag it counts as "direct".
+
+The goal can also come from your code, `footfall.capture("signup")`, or from your
+server, if you pass along the visit's `footfall.session()`.
+
 ## footfall.json
 
 One entry per site. `bin/footfall check` checks it; restart to apply a change.
@@ -80,6 +113,7 @@ One entry per site. `bin/footfall check` checks it; restart to apply a change.
 | `events` | The only events to store, with the values each may carry: `"bool"`, `"number"` or a list of words. |
 | `paths` | Route patterns, e.g. `/products/:slug` or `/docs/*`. Other addresses are stored as `(other)`. |
 | `funnels` | Ready-made funnels for the dashboard. A step is an event, or `pageview@/path`. |
+| `lite`, `goal` | For a landing page; see above. Instead of `events` and `funnels`. |
 | `keepDays` | At the top level, for all sites: delete events older than this many days. Left out, events are kept for good. |
 
 `events` and `paths` are optional. **With them**, nothing unexpected can be
@@ -135,7 +169,7 @@ claude mcp add --transport http footfall https://stats.example.com/mcp \
 ```
 
 The same token works for scripts: `GET /api/summary?site=my-shop&days=30`, and
-`funnel`, `paths`, `retention`, `people`, `timeline`, `sites`.
+`landing`, `funnel`, `paths`, `retention`, `people`, `timeline`, `sites`.
 
 ## Put it on a server
 

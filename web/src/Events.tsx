@@ -23,7 +23,7 @@ const MEASURES: [Measure, string][] = [
   ["visits", "Visits"],
 ];
 
-function lastDays(count: number): string[] {
+export function lastDays(count: number): string[] {
   const out: string[] = [];
   const d = new Date();
   d.setUTCHours(0, 0, 0, 0);

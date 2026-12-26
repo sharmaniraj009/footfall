@@ -2,6 +2,7 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { api, ApiError, Site } from "./api";
 import EventsView from "./Events";
+import LandingView from "./Landing";
 import { ToastProvider } from "./toast";
 import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/500.css";
@@ -75,7 +76,7 @@ function App() {
         </button>
       </header>
       <main>
-        <EventsView key={site.key} site={site} keepDays={data.keepDays} />
+        {site.lite ? <LandingView key={site.key} site={site} /> : <EventsView key={site.key} site={site} keepDays={data.keepDays} />}
       </main>
     </>
   );

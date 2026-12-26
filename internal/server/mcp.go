@@ -40,6 +40,8 @@ func (s *Server) mcpTools() []mcpTool {
 			object{}, nil, s.qSites},
 		{"get_summary", "Summary", "Totals for a period and for the one before (visits, people, events), a daily series, counts for every event and page, and where visits came from.",
 			object{"site": site, "days": days}, []string{"site"}, s.qSummary},
+		{"get_landing", "Landing page", "Only for sites with lite: true. Visits, how many reached the goal, per day and by source, campaign (utm_campaign) and device, how far down people scrolled, and what they clicked.",
+			object{"site": site, "days": days}, []string{"site"}, s.qLanding},
 		{"get_funnel", "Funnel", "How many went through 2 to 8 steps in order, and the typical time between steps. A signed-in person counts once; a signed-out visit counts by itself.",
 			object{"site": site, "days": days, "steps": object{"type": "array", "items": stepProp, "minItems": 2, "maxItems": 8}}, []string{"site", "steps"}, s.qFunnel},
 		{"get_paths", "Before and after", "What people did just before and just after an event, inside the same visit. An empty step is the start or end of the visit.",

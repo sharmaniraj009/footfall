@@ -22,6 +22,7 @@ if (!el || !site) {
     host: el.dataset.host || new URL(el.src).origin,
     pageviews: el.dataset.pageviews !== "false",
     clicks: el.dataset.clicks !== "false",
+    lite: el.dataset.lite !== undefined,
     debug: el.dataset.debug !== undefined,
   });
   const call = ([method, ...args]: Call) => (t[method] as (...a: unknown[]) => unknown)?.(...args);

@@ -113,7 +113,8 @@ func (s *Server) collect(w http.ResponseWriter, r *http.Request) {
 			e := base
 			e.Name, e.Path, e.Props, e.At = in.Name, path, props, now.Add(-ago(in.Ago))
 			if in.First {
-				e.Source = ingest.Source(in.Ref, func(host string) bool { return ownHost(host, site, r) })
+				e.Source = ingest.Source(in.UTMSource, in.Ref, ua, func(host string) bool { return ownHost(host, site, r) })
+				e.Campaign = ingest.Tag(in.UTMCampaign)
 			}
 			out = append(out, e)
 		}

@@ -72,15 +72,16 @@ func (s *Store) migrate(ctx context.Context) error {
 // Event is one thing someone did. It has been checked against the site's
 // config before it gets here (internal/ingest).
 type Event struct {
-	Site    string
-	At      time.Time
-	User    string // "" while signed out
-	Session string // "" for events sent by a server
-	Name    string // "" only ties Session to User
-	Path    string
-	Props   map[string]any
-	Device  string
-	Source  string
+	Site     string
+	At       time.Time
+	User     string // "" while signed out
+	Session  string // "" for events sent by a server
+	Name     string // "" only ties Session to User
+	Path     string
+	Props    map[string]any
+	Device   string
+	Source   string
+	Campaign string
 }
 
 // AddEvents stores a batch. Events of people with tracking off are skipped.
@@ -135,10 +136,10 @@ func queue(events []Event) *pgx.Batch {
 		if props == nil {
 			props = map[string]any{}
 		}
-		b.Queue(`INSERT INTO events (site, at, user_id, session_id, name, path, props, device, source)
-			SELECT $1, $2, $3::text, $4, $5, $6, $7, $8, $9
+		b.Queue(`INSERT INTO events (site, at, user_id, session_id, name, path, props, device, source, campaign)
+			SELECT $1, $2, $3::text, $4, $5, $6, $7, $8, $9, $10
 			 WHERE $3::text IS NULL OR EXISTS (SELECT 1 FROM people WHERE site = $1 AND id = $3::text AND tracking)`,
-			e.Site, e.At, null(e.User), null(e.Session), e.Name, e.Path, props, e.Device, e.Source)
+			e.Site, e.At, null(e.User), null(e.Session), e.Name, e.Path, props, e.Device, e.Source, e.Campaign)
 	}
 	for v := range visits {
 		b.Queue(`UPDATE events SET user_id = $2

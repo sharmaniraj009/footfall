@@ -40,8 +40,17 @@ func TestSource(t *testing.T) {
 		"": "direct", "www.example.com": "internal", "https://www.google.co.in/": "search", "l.instagram.com": "instagram",
 		"t.co": "x", "chatgpt.com": "ai", "gemini.google.com": "ai", "news.ycombinator.com": "other", "notx.com": "other",
 	} {
-		if got := Source(ref, own); got != want {
+		if got := Source("", ref, "", own); got != want {
 			t.Errorf("Source(%q) = %q, want %q", ref, got, want)
+		}
+	}
+	const app = "Mozilla/5.0 (iPhone) Mobile/15E148 Instagram 350.0"
+	for _, c := range [][4]string{
+		{"", "", app, "instagram"}, {"", "t.co", app, "x"}, {"IG", "www.google.com", "", "instagram"},
+		{"chatgpt.com", "", "", "ai"}, {"Newsletter", "", app, "newsletter"}, {"anna@example.com", "", "", "direct"},
+	} {
+		if got := Source(c[0], c[1], c[2], own); got != c[3] {
+			t.Errorf("Source(%q, %q, %q) = %q, want %q", c[0], c[1], c[2], got, c[3])
 		}
 	}
 }

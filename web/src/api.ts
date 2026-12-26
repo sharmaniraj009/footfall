@@ -22,6 +22,7 @@ export const api = {
   logout: () => call<void>("POST", "/api/logout"),
   sites: () => get<{ sites: Site[]; keepDays: number }>("sites"),
   summary: (site: string, days: number) => get<EventsOverview>("summary", { site, days }),
+  landing: (site: string, days: number) => get<Landing>("landing", { site, days }),
   funnel: (site: string, days: number, steps: string[]) => get<{ steps: FunnelStep[] }>("funnel", { site, days }, steps),
   paths: (site: string, days: number, step: string) => get<EventPaths>("paths", { site, days, step }),
   retention: (site: string) => get<{ cohorts: RetentionCohort[] }>("retention", { site }),
@@ -36,6 +37,24 @@ export interface Site {
   events: Record<string, Record<string, "bool" | "number" | string[]>> | null; // null: any event is accepted
   paths: string[];
   funnels: { name: string; steps: string[] }[];
+  lite: boolean;
+  goal: string; // lite: "" when none is set
+}
+export interface LandingCount {
+  name: string;
+  visits: number;
+  reached: number; // visits that reached the goal
+}
+export interface Landing {
+  days: number;
+  totals: LandingCount;
+  previous: LandingCount;
+  daily: LandingCount[]; // name is the day
+  sources: LandingCount[];
+  campaigns: LandingCount[];
+  devices: LandingCount[];
+  clicks: { name: string; visits: number; times: number }[];
+  scroll: { depth: number; visits: number }[];
 }
 export interface EventTotals {
   events: number;

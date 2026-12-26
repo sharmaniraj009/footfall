@@ -72,11 +72,13 @@ func (s *Server) qSites(context.Context, url.Values) (any, error) {
 		Events  map[string]map[string]config.Prop `json:"events"` // null: any event is accepted
 		Paths   []string                          `json:"paths"`
 		Funnels []config.Funnel                   `json:"funnels"`
+		Lite    bool                              `json:"lite"`
+		Goal    string                            `json:"goal"`
 	}
 	list := []site{}
 	for _, k := range s.cfg.SiteKeys() {
 		c := s.cfg.Sites[k]
-		list = append(list, site{k, c.Name, c.Origins, c.Events, append([]string{}, c.Paths...), append([]config.Funnel{}, c.Funnels...)})
+		list = append(list, site{k, c.Name, c.Origins, c.Events, append([]string{}, c.Paths...), append([]config.Funnel{}, c.Funnels...), c.Lite, c.Goal})
 	}
 	return map[string]any{"sites": list, "keepDays": s.cfg.KeepDays}, nil
 }
@@ -119,6 +121,18 @@ func sorted(m map[string]bool) []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// GET /api/landing?site=&days=: everything on a lite site's one screen.
+func (s *Server) qLanding(ctx context.Context, q url.Values) (any, error) {
+	site, days, err := s.begin(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	if !site.Lite {
+		return nil, badRequest("This is not a lite site: " + site.Key)
+	}
+	return s.st.Landing(ctx, site.Key, site.Goal, days)
 }
 
 // GET /api/funnel?site=&days=&step=pageview@/&step=signup_done

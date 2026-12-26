@@ -19,6 +19,7 @@ writeFileSync(
         events: { plan_pick: { plan: ["free", "pro"] }, cart_add: {}, signup_done: {} },
         funnels: [{ name: "Buy", steps: ["pageview@/", "pageview@/p/:slug", "cart_add"] }],
       },
+      [`${site}-lite`]: { name: "Test landing", origins: ["http://localhost:4101"], lite: true, goal: "signup" },
     },
   }),
 );

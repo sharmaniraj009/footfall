@@ -3,8 +3,8 @@
 //   const footfall = init({ host: "https://stats.example.com", site: "my-shop" });
 //   footfall.capture("cart_add");
 //
-// It sends the page's path without its query, and the referring site's host on
-// a visit's first page view. It sets no cookie; a random code in sessionStorage
+// It sends the page's path without its query and, on a visit's first page view,
+// the referring site's host and the link's utm_source and utm_campaign. It sets no cookie; a random code in sessionStorage
 // holds one tab's visit together and is gone when the tab closes.
 
 export type Value = string | number | boolean;
@@ -19,6 +19,8 @@ export interface Options {
   pageviews?: boolean;
   /** Record clicks on elements with a data-track attribute. Default true. */
   clicks?: boolean;
+  /** For a landing page: also record every link and button clicked, by its text, and how far people scroll. */
+  lite?: boolean;
   /** The path to record for an address. Default: its pathname. */
   path?: (location: Location) => string;
   /** Say in the console what the server kept, and why not. */
@@ -52,6 +54,8 @@ interface Queued {
   at: number;
   first?: boolean;
   ref?: string;
+  utmSource?: string;
+  utmCampaign?: string;
 }
 
 const BATCH = 50;
@@ -145,7 +149,8 @@ export function init<E extends Events = Record<string, Record<string, Value>>>(o
     } catch {
       /* an address we can't read */
     }
-    add("pageview", {}, first ? { first, ref } : undefined);
+    const q = new URLSearchParams(window.location.search);
+    add("pageview", {}, first ? { first, ref, utmSource: q.get("utm_source") ?? undefined, utmCampaign: q.get("utm_campaign") ?? undefined } : undefined);
   };
 
   const reset = () => {
@@ -199,14 +204,33 @@ export function init<E extends Events = Record<string, Record<string, Value>>>(o
     document.addEventListener(
       "click",
       (e) => {
-        const el = e.target instanceof Element ? e.target.closest("[data-track]") : null;
-        if (!el) return;
+        if (!(e.target instanceof Element)) return;
+        const el = e.target.closest("[data-track]");
+        if (!el) {
+          const plain = o.lite && e.target.closest("a, button");
+          const on = plain && (plain.getAttribute("aria-label") || plain.textContent || "").replace(/\s+/g, " ").trim().slice(0, 60);
+          if (on) add("click", { on });
+          return;
+        }
         const props: Record<string, Value> = {};
         for (const a of Array.from(el.attributes)) if (a.name.startsWith("data-track-")) props[a.name.slice(11).replace(/-/g, "_")] = a.value;
         add(el.getAttribute("data-track")!, props);
       },
       true,
     );
+  }
+
+  if (o.lite) {
+    // Each quarter of the page, once, when its end has been on screen.
+    let next = 25;
+    const look = () => {
+      const seen = (100 * (window.scrollY + window.innerHeight + 2)) / document.documentElement.scrollHeight;
+      for (; next <= 100 && seen >= next; next += 25) add("scroll", { depth: next });
+      if (next > 100) window.removeEventListener("scroll", look);
+    };
+    window.addEventListener("scroll", look, { passive: true });
+    if (document.readyState === "complete") look();
+    else window.addEventListener("load", look);
   }
 
   // Leaving or hiding the page sends what's waiting.

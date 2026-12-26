@@ -33,6 +33,7 @@ const (
 	testConf  = `{"sites": {
 		"shop": {"origins": ["https://shop.example.com"], "paths": ["/", "/login", "/p/:slug"],
 			"events": {"login_start": {}, "signup_done": {"news": "bool"}, "cart_add": {"size": ["s", "m"], "n": "number"}}},
+		"land": {"origins": ["*"], "lite": true, "goal": "signup"},
 		"blog": {"origins": ["*"]}}}`
 )
 
@@ -346,8 +347,8 @@ func TestMCP(t *testing.T) {
 	if r := call("initialize", obj{"protocolVersion": "2025-06-18"})["result"].(obj); r["protocolVersion"] != "2025-06-18" {
 		t.Errorf("initialize = %v", r)
 	}
-	if tools := call("tools/list", obj{})["result"].(obj)["tools"].([]any); len(tools) != 7 {
-		t.Errorf("%d tools, want 7", len(tools))
+	if tools := call("tools/list", obj{})["result"].(obj)["tools"].([]any); len(tools) != 8 {
+		t.Errorf("%d tools, want 8", len(tools))
 	}
 	r := fmt.Sprint(call("tools/call", obj{"name": "get_funnel", "arguments": obj{"site": "shop", "days": 7, "steps": []string{"pageview@/", "login_start"}}})["result"])
 	if strings.Count(r, `"count":1`) != 2 {
@@ -359,6 +360,37 @@ func TestMCP(t *testing.T) {
 	if r := call("tools/call", obj{"name": "nope"}); r["error"] == nil {
 		t.Errorf("unknown tool = %v", r)
 	}
+}
+
+func TestLanding(t *testing.T) {
+	e := newEnv(t)
+	first := func(ref string) obj {
+		v := ev("pageview", "/", 5000)
+		v["first"], v["ref"] = true, ref
+		return v
+	}
+	ad := first("t.co")
+	ad["utmSource"], ad["utmCampaign"] = "ig", "Diwali Reel"
+	e.send("land", visitA, "", "", []obj{ad, ev("scroll", "/", 4000, "depth", 25), ev("scroll", "/", 3000, "depth", 50),
+		ev("click", "/", 2000, "on", "Pricing"), ev("click", "/", 1500, "on", "Pricing"), ev("signup", "/", 1000)})
+	e.send("land", visitB, "", "", []obj{first(""), ev("scroll", "/", 4000, "depth", 25), ev("scroll", "/", 0, "depth", "lots")})
+	got := e.read("/api/landing?site=land&days=7")
+	for k, want := range map[string]string{
+		"totals":    "map[name: reached:1 visits:2]",
+		"sources":   "[map[name:direct reached:0 visits:1] map[name:instagram reached:1 visits:1]]",
+		"campaigns": "[map[name:diwali reel reached:1 visits:1]]",
+		"devices":   "[map[name:desktop reached:1 visits:2]]",
+		"clicks":    "[map[name:Pricing times:2 visits:1]]",
+		"scroll":    "[map[depth:25 visits:2] map[depth:50 visits:1] map[depth:75 visits:0] map[depth:100 visits:0]]",
+	} {
+		if s := fmt.Sprint(got[k]); s != want {
+			t.Errorf("%s = %s, want %s", k, s, want)
+		}
+	}
+	if d := got["daily"].([]any); len(d) == 0 {
+		t.Error("no daily numbers")
+	}
+	e.do("GET", "/api/landing?site=shop", nil, 400, "Authorization", "Bearer "+ReadToken(secret))
 }
 
 // Without keepDays nothing is too old to store or to ask for.

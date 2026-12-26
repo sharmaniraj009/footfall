@@ -34,6 +34,9 @@ type In struct {
 	Ago   float64        `json:"ago"` // browsers: milliseconds before the batch was sent
 	Ref   string         `json:"ref"` // browsers: the referring host, on a visit's first page view ("" for none)
 	First bool           `json:"first"`
+	// The link's utm_source and utm_campaign, on a visit's first page view.
+	UTMSource   string `json:"utmSource"`
+	UTMCampaign string `json:"utmCampaign"`
 
 	// Events sent by the site's own server.
 	User    string     `json:"user"`

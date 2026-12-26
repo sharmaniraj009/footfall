@@ -10,11 +10,13 @@ func TestParse(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the example config must load: %v", err)
 	}
-	if c.KeepDays != 0 || len(c.Sites) != 2 {
+	if c.KeepDays != 0 || len(c.Sites) != 3 {
 		t.Errorf("got %d days, %d sites", c.KeepDays, len(c.Sites))
 	}
 	for _, bad := range []struct{ json, want string }{
 		{`{"sites":{}}`, "no sites"},
+		{`{"sites":{"shop":{"origins":["*"],"lite":true,"events":{}}}}`, "lite"},
+		{`{"sites":{"shop":{"origins":["*"],"goal":"signup"}}}`, "goal"},
 		{`{"keepDays":-1,"sites":{"shop":{"origins":["*"]}}}`, "keepDays"},
 		{`{"sites":{"Shop":{"origins":["*"]}}}`, "lowercase"},
 		{`{"sites":{"shop":{}}}`, "origins"},
